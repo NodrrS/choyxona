@@ -100,7 +100,7 @@ function writePNG(w, h, rgb, level = 1) {
 // ---------- character sprites (CraftPix "Shinobi" pack, loaded from disk) ----------
 const SPRITE_DIR = args.sprites ? path.resolve(String(args.sprites)) : path.join(os.homedir(), '.choyxona', 'sprites');
 const CHARS = ['Samurai', 'Shinobi', 'Fighter'];
-const ANIM = { busy: 'Attack_1', tea: 'Idle', away: 'Walk' };
+const ANIM = { busy: 'Idle', tea: 'Idle', away: 'Walk' };
 function loadSprites() {
   if (args.classic) return null;
   try {
@@ -157,7 +157,7 @@ FONT['●'] = '....#.###.#....';
 // ---------- canvases ----------
 // fb: the scene at "scene resolution" (one cell column = 1 px, one cell row = 2 px), colours as "r;g;b"
 // out: final RGB image, K times larger; sprites and (in image mode) text are drawn here
-let W, H, fb, txt, OW, OH, out, actors;
+let W, H, fb, txt, OW, OH, out, actors, late;
 function resize() {
   if (args.size) { const [c, r] = String(args.size).split('x').map(Number); W = c; H = (r - 1) * 2; }
   else { W = process.stdout.columns || 100; H = ((process.stdout.rows || 30) - 1) * 2; }
@@ -171,6 +171,10 @@ const text = (x, cy, s, fg) => {
   if (BIT8 || PROTO) s = s.toUpperCase(); if (BIT8) fg = quant(fg);
   for (let i = 0; i < s.length; i++) if (x + i >= 0 && x + i < W) txt.set(cy * W + x + i, [s[i], fg]);
 };
+
+const lpx = (x, y, c) => late.push([Math.round(x), Math.round(y), c]);
+const lrect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) lpx(x + i, y + j, c); };
+const lspr = (x, y, rows, pal) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (pal[ch]) lpx(x + i, y + j, pal[ch]); }));
 
 // ---------- patterns ----------
 function girih(x, y) { // 8x8 tile: cobalt field, turquoise diamond, white star, gold grout
@@ -247,26 +251,45 @@ function guest(x, y, robe, walking, t) { // built-in tiny guest, used when no sp
   px(x, y + 5, a);
   if (walking) { const f = Math.floor(t * 6) % 2; spr(x, y + 8, f ? [' a b ', ' K K '] : [' ab  ', ' KK  '], { a, b, K: P.woodD }); }
 }
+function lantern(x, y, t) { // paper lantern hanging from the wall
+  const f = hash(Math.floor(t * 4) + x) > 0.5;
+  rect(x, y, 1, 1, P.goldD);
+  spr(x - 1, y + 1, [' g ', 'rYr', 'rYr', ' g '], { g: P.gold, r: P.red, Y: f ? P.yellow : P.copperL });
+}
+function tandir(x, y, t) { // clay oven for non and samsa
+  const f = Math.floor(t * 6) % 2;
+  spr(x, y, [
+    '  .ooo.  ', ' ooooooo ', 'oOooOooOo', 'ooooooooo', 'ooKKKKKoo', 'ooKfFfKoo', 'oOKKKKKOo', 'ooooooooo',
+  ], { o: P.ochre, O: P.ochreD, K: P.black, f: f ? P.yellow : P.red, F: f ? P.red : P.yellow });
+}
 function tapchan(x, y, w, sess, t, i, gh) {
-  const ink = (xx, yy) => ikat(xx, yy, i);
-  rect(x, y - 5, 1, 13, P.wood); rect(x + w - 1, y - 5, 1, 13, P.wood);    // posts
-  rect(x, y - 6, w, 1, (xx) => xx % 4 === 0 ? P.gold : P.woodL);            // carved rail
-  rect(x + 1, y + 3, w - 2, 2, ink);                                         // kurpacha
-  rect(x, y + 5, w, 3, (xx, yy) => yy === y + 5 ? P.woodL : (xx % 5 ? P.wood : P.woodD));
-  rect(x + 1, y + 8, 2, 2, P.woodD); rect(x + w - 3, y + 8, 2, 2, P.woodD);
-  const mid = SHEETS ? x + Math.round(w * 0.64) : x + Math.floor(w / 2);   // sprite guests sit left of the table
+  // raised wooden platform: carved rail and posts, ikat-covered deck, carved front board
+  rect(x, y - 6, w, 1, (xx) => xx % 4 === 0 ? P.gold : P.woodL);
+  rect(x, y - 5, 1, 14, P.wood); rect(x + w - 1, y - 5, 1, 14, P.wood);
+  rect(x + 1, y + 2, w - 2, 4, (xx, yy) => ikat(xx, yy, i));
+  rect(x - 1, y + 6, w + 2, 1, P.woodL);
+  rect(x - 1, y + 7, w + 2, 2, (xx) => xx % 5 ? P.wood : P.woodD);
+  rect(x + 1, y + 9, 2, 2, P.woodD); rect(x + w - 3, y + 9, 2, 2, P.woodD);
+  const gx = x + 5, tl = x + 2, tr = x + w - 3;
+  // the diner sits on the deck behind the xontaxta (the table is drawn over their lap)
   if (sess && !sess.away) {
-    if (SHEETS) actors.push({ x: x + w * 0.26, foot: y + 4, h: gh, c: CHARS[i % 3], a: ANIM[sess.state], i, flip: false });
-    else guest(mid - 2, y - 7, ROBES[i % ROBES.length], false, t);
+    if (SHEETS) actors.push({ x: gx, foot: y + 5, h: gh, c: CHARS[i % 3], a: ANIM[sess.state], i, flip: false, clip: y + 4 });
+    else guest(gx - 2, y - 7, ROBES[i % ROBES.length], false, t);
   }
-  rect(mid - 7, y + 2, 14, 2, P.woodD); rect(mid - 7, y + 2, 14, 1, P.wood); // xontaxta
-  rect(mid - 6, y + 1, 12, 1, P.red);                                        // dasturxon
-  spr(mid - 6, y - 2, [' cc', 'cWcc', 'ccc'], { c: P.cobalt, W: P.white });  // choynak
-  spr(mid - 2, y, ['wcw'], { w: P.white, c: P.cobalt });                      // piyola
-  spr(mid + 2, y - 2, [' bbb ', 'bBbBb', ' bbb '], { b: P.bread, B: P.breadL }); // non
-  px(mid + 5, y, P.red); px(mid + 5, y - 1, P.green);                        // anor
-  if (sess && sess.state === 'busy') for (let k = 0; k < 3; k++)
-    if (hash(k + i * 7 + Math.floor(t * 5)) > 0.35) px(mid - 4 + Math.round(Math.sin(t * 4 + k)), y - 3 - k, P.steam);
+  // xontaxta: low table with a red cloth, laden with plov, tea and non
+  lrect(tl, y + 1, tr - tl + 1, 1, P.red);
+  lrect(tl, y + 2, tr - tl + 1, 1, P.woodL);
+  lrect(tl, y + 3, tr - tl + 1, 1, P.woodD);
+  lpx(tl + 1, y + 4, P.woodD); lpx(tr - 1, y + 4, P.woodD);
+  lspr(tr - 16, y - 2, ['.yyoyy.', 'yoyyyoy', 'cwwwwwc'], { y: P.rice, o: P.copper, c: P.cobalt, w: P.white }); // plov on a lagan
+  lspr(tr - 9, y - 2, ['.cc.', 'cWcc', 'cccc'], { c: P.cobalt, W: P.white });                                // choynak
+  lspr(tr - 5, y, ['wc'], { w: P.white, c: P.cobalt });                                                      // piyola
+  lspr(tr - 3, y - 1, ['.bb.', 'bBBb'], { b: P.bread, B: P.breadL });                                        // non
+  lpx(tr - 2, y - 2, P.red); lpx(tr - 1, y - 2, P.green);                                                    // anor, grapes
+  if (sess && sess.state === 'busy') for (let k = 0; k < 4; k++) {
+    if (hash(k + i * 7 + Math.floor(t * 5)) > 0.35) lpx(tr - 13 + Math.round(Math.sin(t * 4 + k)), y - 3 - k, P.steam);
+    if (hash(k + i * 3 + Math.floor(t * 5)) > 0.5) lpx(tr - 8 + Math.round(Math.sin(t * 3 + k)), y - 3 - k, P.steam);
+  }
 }
 
 // ---------- sessions ----------
@@ -307,7 +330,7 @@ const STATE_UZ = { busy: 'ishlayapti', tea: 'choy ichyapti', away: 'sayr qilyapt
 const STATE_FG = { busy: C('#7be38a'), tea: P.yellow, away: P.grey };
 function draw(t) {
   if (BIT8) t = Math.floor(t * 6) / 6; // step animation like an old console
-  txt = new Map(); actors = [];
+  txt = new Map(); actors = []; late = [];
   const skyH = Math.floor(H * 0.32), wallH = 8, fy = skyH + wallH;
   sky(t, skyH);
   minaret(Math.floor(W * 0.22), skyH, Math.floor(skyH * 0.85));
@@ -321,6 +344,8 @@ function draw(t) {
   rect(0, H - 6, W, 6, suzani);
   samovar(3, fy + 4, t);
   kazan(W - 13, fy + 5, t);
+  tandir(3, fy + 17, t);
+  for (let k = 0; k < 6; k++) lantern(Math.round(W * (k + 0.5) / 6), skyH + 1, t);
 
   const cols = 3, rows = 2, side = 16, cw = (W - side * 2) / cols, rh = (H - 6 - fy - 3) / rows;
   const tw = Math.min(28, Math.floor(cw) - 4), gh = Math.max(8, Math.round(rh * 0.85)); // guest height in scene px
@@ -338,7 +363,7 @@ function draw(t) {
   sessions.forEach((s, i) => {
     if (!s.away) return;
     const ph = t * 0.25 + i * 1.7, k = (Math.sin(ph) + 1) / 2, x = 10 + k * (W - 28);
-    if (SHEETS) actors.push({ x, foot: H - 6, h: gh, c: CHARS[i % 3], a: ANIM.away, i, flip: Math.cos(ph) < 0 });
+    if (SHEETS) actors.push({ x, foot: H - 2, h: gh, c: CHARS[i % 3], a: ANIM.away, i, flip: Math.cos(ph) < 0, front: true });
     else guest(x, H - 16, ROBES[i % ROBES.length], true, t);
   });
 
@@ -360,14 +385,20 @@ function put(x, y, r, g, b) { if (x >= 0 && y >= 0 && x < OW && y < OH) { const 
 function compose(t) {
   for (let y = 0; y < OH; y++) { const sy = Math.floor(y / K) * W;
     for (let x = 0; x < OW; x++) { const [r, g, b] = rgb(fb[sy + Math.floor(x / K)]), o = (y * OW + x) * 3; out[o] = r; out[o + 1] = g; out[o + 2] = b; } }
-  for (const a of actors.sort((p, q) => p.foot - q.foot)) {
-    const { n } = SHEETS[a.c].anims[a.a], f = Math.floor(t * (a.a === 'Attack_1' ? 9 : 7) + a.i * 3) % n;
-    const fr = spriteFrame(a.c, a.a, f, Math.round(a.h * K)), x0 = Math.round(a.x * K - fr.w / 2), y0 = Math.round(a.foot * K) - fr.h;
+  const paint = a => {
+    const { n } = SHEETS[a.c].anims[a.a], f = Math.floor(t * (a.a === 'Walk' ? 8 : 5) + a.i * 3) % n;
+    const fr = spriteFrame(a.c, a.a, f, Math.round(a.h * K)), x0 = Math.round(a.x * K - fr.w / 2), y0 = Math.round(a.foot * K) - fr.h, cl = a.clip != null ? Math.round(a.clip * K) : 1e9;
     for (let y = 0; y < fr.h; y++) for (let x = 0; x < fr.w; x++) {
       const o = (y * fr.w + (a.flip ? fr.w - 1 - x : x)) * 4;
-      if (fr.data[o + 3]) put(x0 + x, y0 + y, fr.data[o], fr.data[o + 1], fr.data[o + 2]);
+      if (fr.data[o + 3] && y0 + y < cl) put(x0 + x, y0 + y, fr.data[o], fr.data[o + 1], fr.data[o + 2]);
     }
   }
+  actors.sort((p, q) => p.foot - q.foot).filter(a => !a.front).forEach(paint);
+  for (const [lx, ly, c] of late) {
+    const [r, g, b] = rgb(BIT8 ? quant(c) : c);
+    for (let v = 0; v < K; v++) for (let u = 0; u < K; u++) put(lx * K + u, ly * K + v, r, g, b);
+  }
+  actors.filter(a => a.front).forEach(paint); // strollers walk in front of the tables
   if (PROTO) for (const [k, [ch, fg]] of txt) { // 3x5 bitmap font, one glyph per terminal cell
     const g = FONT[ch]; if (!g) continue;
     const cx = (k % W) * K, cy = Math.floor(k / W) * 2 * K, s = Math.max(1, Math.floor(K / 4));

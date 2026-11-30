@@ -2,22 +2,24 @@
 
 An 8-bit Uzbek teahouse in your terminal. Every Claude Code session you're running becomes a guest sitting on a *tapchan*, drinking tea under the domes of Samarkand.
 
+A *choyxona* is a traditional Uzbek teahouse-restaurant: guests sit cross-legged on raised wooden platforms (*tapchans*) around a low table (*xontaxta*) loaded with plov, *non* and tea.
+
 ![choyxona screenshot](docs/screenshot.png)
 
-*(Image mode with the optional Shinobi sprite pack. In the terminal, tea steams, stars twinkle, busy guests swing their swords and idle ones walk around.)*
+*(Image mode with the optional Shinobi sprite pack. In the terminal, plov and tea steam, lanterns flicker, stars twinkle and waiters walk past the tables.)*
 
 ## What you see
 
 - Turquoise domes, minarets and a tiled entrance arch (*peshtoq*) under a night sky with a crescent moon
-- A wall of blue and white tiles, a copper samovar and a cauldron of plov
-- Six *tapchans* with ikat mattresses and low tables (*xontaxta*) set with a teapot, a *piyola*, a loaf of *non* and a pomegranate
+- A wall of blue and white tiles with hanging lanterns, a copper samovar, a cauldron of plov and a clay *tandir* oven
+- Six *tapchans* with carved railings and ikat-covered decks. Each has a red-clothed *xontaxta* set with a plate of plov, a teapot, a *piyola*, *non* and fruit
 - One guest for each Claude Code session: samurai, shinobi and fighter characters if you install the sprite pack, or small built-in guests in *doppi* skullcaps and striped *chopon* robes
 
 | Guest | State | Means |
 |---|---|---|
-| sword attack, teapot steaming | ● **ishlayapti** (working) | session active in the last 90 s |
-| standing at the table | ● **choy ichyapti** (drinking tea) | active in the last 15 min |
-| walking around | ● **sayr qilyapti** (taking a stroll) | active in the last 6 h |
+| sitting at the xontaxta, plov and tea steaming | ● **ishlayapti** (working) | session active in the last 90 s |
+| sitting at the xontaxta, food cooled down | ● **choy ichyapti** (drinking tea) | active in the last 15 min |
+| walking past the tables like a waiter | ● **sayr qilyapti** (taking a stroll) | active in the last 6 h |
 
 It reads session files from `~/.claude/projects` (only file times and the project folder name) and checks for changes every 5 seconds. Nothing is sent anywhere.
 
