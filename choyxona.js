@@ -342,13 +342,15 @@ function draw(t) {
   rect(0, fy, W, 1, P.goldD);
   rect(0, fy + 1, W, H - fy - 1, (x, y) => ((Math.floor(x / 6) + Math.floor(y / 3)) % 2 ? P.floor : P.floorD));
   rect(0, H - 6, W, 6, suzani);
-  samovar(3, fy + 4, t);
-  kazan(W - 13, fy + 5, t);
-  tandir(3, fy + 17, t);
+  const wide = W >= 110; // side decorations only fit in a wide window
+  if (wide) { samovar(3, fy + 4, t); kazan(W - 13, fy + 5, t); tandir(3, fy + 17, t); }
   for (let k = 0; k < 6; k++) lantern(Math.round(W * (k + 0.5) / 6), skyH + 1, t);
 
-  const cols = 3, rows = 2, side = 16, cw = (W - side * 2) / cols, rh = (H - 6 - fy - 3) / rows;
-  const tw = Math.min(28, Math.floor(cw) - 4), gh = Math.max(8, Math.round(rh * 0.85)); // guest height in scene px
+  // the tapchan is a fixed-size sprite: fit as many columns/rows as the window allows
+  const side = wide ? 16 : 3, avail = H - 6 - fy - 3, gh = 14;
+  const cols = Math.max(1, Math.min(3, Math.floor((W - side * 2) / 30)));
+  const rows = Math.max(1, Math.min(Math.ceil(6 / cols), Math.floor(avail / 16)));
+  const cw = (W - side * 2) / cols, rh = avail / rows, tw = Math.max(26, Math.min(28, Math.floor(cw) - 4));
   for (let s = 0; s < cols * rows; s++) {
     const c = s % cols, r = Math.floor(s / cols);
     const x = Math.round(side + c * cw + (cw - tw) / 2), y = Math.round(fy + 9 + r * rh);
