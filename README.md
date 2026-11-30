@@ -1,6 +1,6 @@
 # choyxona 🫖
 
-A pixel-art Uzbek teahouse in your terminal. Every Claude Code session you're running becomes a guest sitting on a *tapchan*, drinking tea under the domes of Samarkand.
+An 8-bit Uzbek teahouse in your terminal. Every Claude Code session you're running becomes a guest sitting on a *tapchan*, drinking tea under the domes of Samarkand.
 
 ![choyxona screenshot](docs/screenshot.png)
 
@@ -56,6 +56,7 @@ npm link        # now `choyxona` works everywhere
 | Flag | What it does |
 |---|---|
 | `--demo` | Show sample guests instead of your real sessions |
+| `--hd` | Smooth full-colour mode instead of 8-bit |
 | `--ppm=file.ppm --size=124x37` | Save one frame as an image and exit (no terminal needed) |
 
 ## Tips
@@ -63,6 +64,12 @@ npm link        # now `choyxona` works everywhere
 - Use a terminal with **truecolor** support: iTerm2, Ghostty, WezTerm, Kitty, Alacritty or the VS Code terminal. Recent versions of macOS Terminal also work.
 - Make the window large, at least **120×35**. Bigger windows show longer names and leave more room for the scene.
 - It resizes when you resize the window.
+
+## 8-bit mode
+
+By default everything is drawn with a 54-colour NES-style palette: the sky is dithered instead of a smooth gradient, animation steps at 6 frames a second like an old console, and text is in capitals. Run `choyxona --hd` for the smooth full-colour version:
+
+![choyxona in HD mode](docs/screenshot-hd.png)
 
 ## How it works
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // choyxona — a pixel-art Uzbek teahouse in your terminal.
 // Each Claude Code session (from ~/.claude/projects) is a guest on a tapchan.
-// No dependencies. Run: node choyxona.js   [--demo] [--ppm=out.ppm --size=124x37]
+// No dependencies. Run: node choyxona.js   [--demo] [--hd] [--ppm=out.ppm --size=124x37]
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path');
 
@@ -35,7 +35,25 @@ function resize() {
 const px = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) fb[y * W + x] = c; };
 const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, typeof c === 'function' ? c(x + i, y + j) : c); };
 const spr = (x, y, rows, pal) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (pal[ch]) px(x + i, y + j, pal[ch]); }));
-const text = (x, cy, s, fg) => { for (let i = 0; i < s.length; i++) if (x + i >= 0 && x + i < W) txt.set(cy * W + x + i, [s[i], fg]); };
+const text = (x, cy, s, fg) => { if (BIT8) { s = s.toUpperCase(); fg = quant(fg); } for (let i = 0; i < s.length; i++) if (x + i >= 0 && x + i < W) txt.set(cy * W + x + i, [s[i], fg]); };
+// ---------- 8-bit mode (default): NES-style palette, dithering, choppy animation ----------
+const BIT8 = !args.hd;
+const NES = ('000000 fcfcfc f8f8f8 bcbcbc 7c7c7c a4e4fc 3cbcfc 0078f8 0000fc b8b8f8 6888fc 0058f8 0000bc ' +
+  'd8b8f8 9878f8 6844fc 4428bc f8b8f8 f878f8 d800cc 940084 f8a4c0 f85898 e40058 a80020 f0d0b0 f87858 ' +
+  'f83800 a81000 fce0a8 fca044 e45c10 881400 f8d878 f8b800 ac7c00 503000 d8f878 b8f818 00b800 007800 ' +
+  'b8f8b8 58d854 00a800 006800 b8f8d8 58f898 00a844 005800 00fcfc 00e8d8 008888 004058 f8d8f8 787878')
+  .split(' ').map(h => C('#' + h));
+if (BIT8) Object.assign(P, { floor: C('#bcbcbc'), floorD: C('#7c7c7c'), sky0: C('#000000'), sky1: C('#0000bc') });
+const qcache = new Map();
+function quant(c) {
+  let q = qcache.get(c); if (q) return q;
+  const [r, g, b] = c.split(';').map(Number); let best = 1e9;
+  for (const n of NES) { const [R, G, B] = n.split(';').map(Number);
+    const d = 2 * (r - R) ** 2 + 4 * (g - G) ** 2 + 3 * (b - B) ** 2; if (d < best) { best = d; q = n; } }
+  qcache.set(c, q); return q;
+}
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const dither = (x, y, t) => (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16 < t;
 const hash = n => { n = Math.sin(n * 127.1) * 43758.5453; return n - Math.floor(n); };
 
 // ---------- patterns ----------
@@ -58,7 +76,7 @@ function suzani(x, y) { // carpet runner: red field with gold medallions
 
 // ---------- scenery ----------
 function sky(t, skyH) {
-  for (let y = 0; y < skyH; y++) rect(0, y, W, 1, mix(P.sky0, P.sky1, y / skyH));
+  for (let y = 0; y < skyH; y++) rect(0, y, W, 1, BIT8 ? (x => dither(x, y, y / skyH) ? P.sky1 : P.sky0) : mix(P.sky0, P.sky1, y / skyH));
   for (let i = 0; i < W / 3; i++) {
     const sx = hash(i) * W, sy = hash(i + 99) * skyH * 0.8;
     if (Math.sin(t * 2 + i) > -0.6) px(sx, sy, P.star);
@@ -169,6 +187,7 @@ function scan() {
 const STATE_UZ = { busy: 'ishlayapti', tea: 'choy ichyapti', away: 'sayr qilyapti' };
 const STATE_FG = { busy: C('#7be38a'), tea: P.yellow, away: P.grey };
 function draw(t) {
+  if (BIT8) t = Math.floor(t * 6) / 6; // step animation like an old console
   txt = new Map();
   const skyH = Math.floor(H * 0.32), wallH = 8, fy = skyH + wallH;
   sky(t, skyH);
@@ -210,6 +229,7 @@ function draw(t) {
   const bw = 40;
   rect(1, 1, bw + 2, lines.length * 2 + 2, P.goldD); rect(2, 2, bw, lines.length * 2, C('#1d1a14'));
   lines.forEach((l, j) => text(3, 1 + j, l.slice(0, bw - 2), j === 0 ? P.yellow : P.white));
+  if (BIT8) for (let i = 0; i < fb.length; i++) fb[i] = quant(fb[i]);
 }
 
 function flush() {
