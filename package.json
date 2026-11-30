@@ -1,0 +1,28 @@
+{
+  "name": "choyxona",
+  "version": "1.0.0",
+  "description": "Pixel-art Uzbek teahouse for your Claude Code sessions",
+  "type": "commonjs",
+  "bin": {
+    "choyxona": "./choyxona.js"
+  },
+  "license": "MIT",
+  "author": "NodrrS",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NodrrS/choyxona.git"
+  },
+  "keywords": [
+    "claude-code",
+    "tui",
+    "pixel-art",
+    "terminal",
+    "uzbek"
+  ],
+  "engines": {
+    "node": ">=16"
+  },
+  "files": [
+    "choyxona.js"
+  ]
+}
