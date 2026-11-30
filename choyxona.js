@@ -406,9 +406,11 @@ function flushImage() {
 
 // ---------- main ----------
 if (args['install-sprites']) { // unpack the CraftPix Shinobi pack into ~/.choyxona/sprites
-  const zip = path.resolve(String(args['install-sprites']));
+  const zip = path.resolve(String(args['install-sprites']).replace(/^~(?=\/|$)/, os.homedir()));
+  if (!fs.existsSync(zip)) { console.error(`choyxona: can't find ${zip}\nDownload the free Shinobi pack from craftpix.net and pass the real path to the .zip.`); process.exit(1); }
   fs.mkdirSync(SPRITE_DIR, { recursive: true });
-  require('child_process').execFileSync('unzip', ['-qo', zip, 'Samurai/*', 'Shinobi/*', 'Fighter/*', '-d', SPRITE_DIR], { stdio: 'inherit' });
+  try { require('child_process').execFileSync('unzip', ['-qo', zip, 'Samurai/*', 'Shinobi/*', 'Fighter/*', '-d', SPRITE_DIR], { stdio: 'inherit' }); }
+  catch { console.error('choyxona: unzip failed. Is this the CraftPix Shinobi pack (with Samurai/, Shinobi/ and Fighter/ folders)?'); process.exit(1); }
   console.log(`Sprites installed in ${SPRITE_DIR}. Run: choyxona`);
   process.exit(0);
 }
